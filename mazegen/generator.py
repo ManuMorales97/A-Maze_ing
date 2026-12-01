@@ -31,7 +31,7 @@ class MazeGenerator:
         self.perfect = perfect
         self.seed = seed if seed is not None else random.randrange(2 ** 32)
         self._rng = random.Random(self.seed)
-        self.grid: grid = []
+        self.grid: Grid = []
         self.blocked: set[tuple[int, int]] = set()
         self.solution = ""
         self.has_42 = False
