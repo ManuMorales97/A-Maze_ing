@@ -1,6 +1,7 @@
 import random
 
-from mazegen.maze import grid, new_grid
+from mazegen.maze import Grid, new_grid
+from mazegen.algorithms import carve_perfect
 
 class MazeGenerator:
     """Generate a maze and give access to its structure and solution"""
@@ -49,3 +50,4 @@ class MazeGenerator:
         self.blocked = set()
         self.solution = ""
         self.has_42 = False
+        carve_perfect(self.grid, self._rng, self.blocked, self.entry)

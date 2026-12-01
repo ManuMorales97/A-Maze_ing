@@ -8,20 +8,20 @@ DELTA = {N: (0, -1), E: (1, 0), S: (0, 1), W: (-1, 0)}
 OPPOSITE = {N: S, S: N, E: W, W: E}
 LETTER = {N: "N", E: "E", S: "S", W: "W"}
 
-grid = list[list[int]]
+Grid = list[list[int]]
 
 #Funcion que crea una cuadricula vacia del laberinto
-def new_grid(width: int, height: int) -> grid:
+def new_grid(width: int, height: int) -> Grid:
     return [[ALL_WALLS for _ in range(width)] for _ in range(height)]
 
 
 #Comprueba que la posicion este dentro de los limites del grid
-def in_bounds(grid: grid, x: int, y: int) -> bool:
+def in_bounds(grid: Grid, x: int, y: int) -> bool:
     return 0 <= y < len(grid) and 0 <= x < len(grid[0])
 
 
 #Comprueba los vecinos que tiene la casilla actual.
-def neighbors(grid: grid, x: int, y: int) -> list[tuple[int, int, int]]:
+def neighbors(grid: Grid, x: int, y: int) -> list[tuple[int, int, int]]:
     result: list[tuple[int, int, int]] = []
     for d in (N, E, S, W):
         dx, dy = DELTA[d]
@@ -33,7 +33,7 @@ def neighbors(grid: grid, x: int, y: int) -> list[tuple[int, int, int]]:
 
 
 #Elimina una pared especifica del escenario y su contrario
-def remove_wall(grid: grid, x: int, y: int, d: int) -> None:
+def remove_wall(grid: Grid, x: int, y: int, d: int) -> None:
     dx, dy = DELTA[d]
     nx = x + dx
     ny = y + dy
@@ -44,7 +44,7 @@ def remove_wall(grid: grid, x: int, y: int, d: int) -> None:
 
 
 #comprueba que el escenario creado cumpla con las normas
-def is_coherent(grid: grid) -> bool:
+def is_coherent(grid: Grid) -> bool:
     if not grid or not grid[0]:
         return False
     width = len(grid[0])

@@ -1,27 +1,18 @@
 from mazegen import MazeGenerator
+from mazegen.maze import E, S
 
-gen = MazeGenerator(width=4, height=3, seed=42)
+def draw(Grid):
+    w = len(Grid[0])
+    print("+" + "---+" * w)
+    for row in Grid:
+        line = "|"
+        below = "+"
+        for cell in row:
+            line += "   " + ("|" if cell & E else " ")
+            below += ("---" if cell & S else "   ") + "+"
+        print(line)
+        print(below)
+
+gen = MazeGenerator(width=8, height=4, seed=7)
 gen.generate()
-print(gen.exit)                         # (3, 2)
-print(len(gen.grid), len(gen.grid[0]))  # 3 4
-print(gen.grid[0][0])                   # 15
-print(gen.seed)                         # 42
-gen.generate()
-print(gen.seed)                         # otro número distinto
-gen.generate(seed=42)
-print(gen.seed)                         # 42 otra vez
-
-try:
-    MazeGenerator(width=0, height=3)
-except ValueError as error:
-    print("ValueError:", error)
-
-try:
-    MazeGenerator(width=4, height=3, entry=(1, 1), exit_=(1, 1))
-except ValueError as error:
-    print("ValueError:", error)
-
-try:
-    MazeGenerator(width=4, height=3, exit_=(4, 0))
-except ValueError as error:
-    print("ValueError:", error)
+draw(gen.grid)
