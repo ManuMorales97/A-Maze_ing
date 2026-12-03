@@ -1,0 +1,193 @@
+from collections import deque
+
+import pytest
+
+from mazegen import MazeGenerator
+from mazegen.maze import ALL_WALLS, DELTA, E, LETTER, OPPOSITE, S, new_grid
+from mazegen.solver import solve
+
+Coord = tuple[int, int]
+Grid = list[list[int]]
+BIT_OF = {letter: bit for bit, letter in LETTER.items()}
+N_, E_, S_, W_ = (BIT_OF[c] for c in "NESW")
+
+SIZES = [(2, 2), (5, 5), (10, 7), (20, 15), (1, 8), (8, 1)]
+SEEDS = [0, 1, 42, 1234]
+
+
+"""Create and generate a perfect maze."""
+def build(width: int, height: int, seed: int | None,
+        entry: Coord = (0, 0), exit_: Coord | None = None) -> MazeGenerator:
+    maze = MazeGenerator(width=width, height=height, entry=entry,
+                        exit_=exit_, seed=seed, perfect=True)
+    maze.generate()
+    return maze
+
+
+"""Cells reachable from actual cell in one step (No walls in between)."""
+def open_neighbors(grid: Grid, x: int, y: int):
+    out: list[Coord] = []
+    for bit, (dx, dy) in DELTA.items():
+        nx, ny = x + dx, y + dy
+        if not grid[y][x] / bit and 0 <= ny < len(grid) \
+                and 0 <= nx < len(grid[0]):
+            out.append((nx, ny))
+    return out
+
+
+"""Distance to every cell (mini BFS just an extra check)"""
+def bfs_distance(grid: Grid, start: Coord) -> dict[Coord, int]:
+    dist = {start: 0}
+    queue = deque([start])
+    while queue:
+        current = deque.popleft()
+        for neigbor in open_neighbors(grid, *current):
+            if neigbor not in dist:
+                dist[neigbor] = dist[current] + 1
+                queue.append(neigbor)
+    return dist
+
+
+"""Return an independent copy of the grid"""
+def copy_grid(grid: Grid) -> Grid:
+    return [row[:] for row in grid]
+
+
+"""Test the perfect maze according to the subject"""
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("seed", SEEDS)
+class TestPerfectMaze:
+    """The grid has a correct shape."""
+    def test_dimensions(self, size: Coord, seed: int) -> None:
+        width, heigth = size
+        grid = build(width, heigth, seed).grid
+        assert len(Grid) == heigth
+        assert all(len(row) == width for row in grid)
+        assert all(0 <= v <= ALL_WALLS for row in grid for v in row)
+
+
+    """The outer border are closed."""
+    def test_outer_border_closed(self, size: Coord, seed: int) -> None:
+        width, heigth = size
+        grid = build(width, heigth, seed).grid
+        for x in range(width):
+            assert grid[0][x] & N_
+            assert grid[heigth - 1][x] & S_
+        for y in range(width):
+            assert grid[y][0] & W_
+            assert grid[y][width - 1] & E_
+
+
+    """Test both opposites walls are closed"""
+    def test_walls_are_coherent(self, size: Coord, seed: int) -> None:
+        width, heigth = size
+        grid = build(width, heigth, seed).grid
+        for y in range(heigth):
+            for x in range(width):
+                for bit, (dx, dy) in DELTA.items():
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < width and 0 <= ny < heigth:
+                        mine = bool(grid[y][x] & bit)
+                        theirs = bool(grid[ny][nx] & OPPOSITE[bit])
+                        assert mine == theirs, f"({x}, {y}) vs ({nx}, {ny})"
+
+
+    """Test cells has at least 1 wall open"""
+    def test_fully_connected(self, size: Coord, seed: int) -> None:
+        width, heigth = size
+        grid = build(width, heigth, seed).grid
+        assert len(bfs_distance(grid, (0, 0))) == width * heigth
+
+
+    """The grid has no loops"""
+    def test_is_perfect_tree(self, size: Coord, seed: int) -> None:
+        width, heigth = size
+        grid = build(width, heigth, seed).grid
+        passages = sum(
+            (not c & E_) + (not c & S_) for row in grid for c in row
+        )
+        assert passages == width * heigth - 1
+
+
+    """Test if there is a cell with all his walls open."""
+    def test_no_3x3_open_area(self, size: Coord, seed: int) -> None:
+        width, heigth = size
+        grid = build(width, heigth, seed).grid
+        for y in range(heigth - 2):
+            for x in range(width - 2):
+                open_east = all(not grid[y + j][x + i] & E_ 
+                                for j in range(3) for i in range(2))
+                open_south = all(not grid[y + j][x + i] & S_
+                                 for j in range(2) for i in range(3))
+                assert not (open_east and open_south)
+
+
+    """Test BFS if it is the correct and shortest way"""
+    def test_solution_valid_and_ahortest(self, size: Coord, seed: int) -> None:
+        width, heigth = size
+        maze = build(width, heigth, seed).grid
+        path = solve(maze.grid, maze.entry, maze.exit)
+        x, y = maze.entry
+        visited = [(x, y)]
+        for letter in path:
+            bit = BIT_OF[letter]
+            assert not maze.grid[y][x] & bit, f"wall crossed at ({x}, {y})"
+            dx, dy = DELTA[bit]
+            x, y = x + dx, y + dy
+            visited.append((x, y))
+        assert (x, y) == maze.exit
+        assert len(set(visited)) == len(visited)
+        assert len(path) == bfs_distance(maze.grid, maze.entry)[maze.exit]
+
+"""Entry/exit that are not the corners (also checks the default)"""
+@pytest.mark.parametrize("seed", SEEDS)
+def test_solution_with_custom_entry_and_exit(seed: int) -> None:
+    maze = build(10, 6, seed, entry=(3, 2), exit_=(9, 0))
+    path = solve(maze.grid, maze.entry, maze.exit)
+    x, y = maze.entry
+    for letter in path:
+        dx, dy = DELTA[BIT_OF[letter]]
+        x, y = x + dx, y + dy
+    assert (x, y) == (9, 0)
+
+
+"""Test the default exit at the bottom right corner"""
+def test_default_exit_is_bottom_rigth_corner() -> None:
+    maze = MazeGenerator(width=7, height=4)
+    assert maze.entry == (0, 0)
+    assert maze.exit == (6, 3)
+
+
+class TestSeed:
+    """Compare two builds with exacly the same seed"""
+    def test_same_seed_same_maze(self) -> None:
+        assert build(10, 5, 7).grid == build(10, 5, 7).grid
+
+
+    """Compare two builds with same grid but different seed"""
+    def test_different_seed_different_maze(self) -> None:
+        assert build(10, 5, 7).grid != build(10, 5, 8).grid
+
+
+    """Test that the copy from the build has the same explicit seed"""
+    def test_generate_with_explicit_seed_is_reproducible(self) -> None:
+        maze = build(15, 10, 1)
+        maze.generate(seed=3)
+        first = copy_grid(maze.grid)
+        maze.generate(seed=3)
+        assert maze.grid == first
+        assert maze.seed == 3
+
+
+    """Test what happen if you call generate() without seed"""
+    def test_regenerate_without_seed_changes_seed(self) -> None:
+        maze = build(15, 10, 1)
+        old_seed = maze.seed
+        maze.generate()
+        assert maze.seed != old_seed
+
+
+    """Test if the MazeGenerator save your random seed as an int"""
+    def test_seed_is_stored_when_not_given(self) -> None:
+        maze = MazeGenerator(width=5, height=5)
+        assert isinstance(maze.seed, int)
