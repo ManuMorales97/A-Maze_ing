@@ -20,7 +20,7 @@ class MazeGenerator:
             exit_ = (width -1, height - 1)
         if not (0 <= entry[0] < width and 0 <= entry[1] < height):
             raise ValueError(f"entry {entry} is outside the maze")
-        if not (0 <= exit_[0] < width and 0 <= entry[1] < height):
+        if not (0 <= exit_[0] < width and 0 <= exit_[1] < height):
             raise ValueError(f"exit {exit_} is outside the maze")
         if entry == exit_:
             raise ValueError("entry and exit must be different")

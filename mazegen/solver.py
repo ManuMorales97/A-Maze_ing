@@ -1,11 +1,11 @@
 from collections import deque
 from typing import Deque, Dict, Optional, Tuple
 
-from mazegen.maze import Maze, DELTA, LETTER
+from mazegen.maze import Grid, DELTA, LETTER
 
 Coord = tuple[int, int]
 
-def solve(maze:Maze, entry: Coord, exit_: Coord) -> str:
+def solve(grid:Grid, entry: Coord, exit_: Coord) -> str:
     """Return the shortest path from entry to exit as N/E/S/W letters."""
     came_from: dict[Coord, Optional[tuple[Coord, str]]] = {entry: None}
     queue: Deque[Coord] = deque([entry])
@@ -15,7 +15,7 @@ def solve(maze:Maze, entry: Coord, exit_: Coord) -> str:
         if current == exit_:
             break
         x, y = current
-        walls = maze.grid[y][x]
+        walls = grid[y][x]
         for bit, (dx, dy) in DELTA.items():
             if walls & bit:
                 continue
