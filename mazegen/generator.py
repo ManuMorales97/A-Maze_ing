@@ -2,28 +2,34 @@ import random
 
 from mazegen.maze import Grid, new_grid
 from mazegen.algorithms import carve_perfect
+from .pattern42 import pattern_cells
+
 
 class MazeGenerator:
     """Generate a maze and give access to its structure and solution"""
 
     def __init__(self, width: int, heigth: int,
-                 entry: tuple[int, int] = (0,0),
-                 exit_:tuple[int, int] | None = None,
+                 entry: tuple[int, int] = (0, 0),
+                 exit_: tuple[int, int] | None = None,
                  seed: int | None = None,
                  perfect: bool = False) -> None:
         """Validate and store the parameters"""
-
         """Raises ValueError if they are not valid."""
         if width < 1 or heigth < 1:
             raise ValueError("width and height must be positive")
         if exit_ is None:
-            exit_ = (width -1, heigth - 1)
+            exit_ = (width - 1, heigth - 1)
         if not (0 <= entry[0] < width and 0 <= entry[1] < heigth):
             raise ValueError(f"entry {entry} is outside the maze")
         if not (0 <= exit_[0] < width and 0 <= exit_[1] < heigth):
             raise ValueError(f"exit {exit_} is outside the maze")
         if entry == exit_:
             raise ValueError("entry and exit must be different")
+        blocked = pattern_cells(width, heigth)
+        if entry in blocked:
+            raise ValueError(f"entry {entry} is on the 42 pattern")
+        if exit_ in blocked:
+            raise ValueError(f"exit {exit_} is on the 42 pattern")
         self.width = width
         self.heigth = heigth
         self.entry = entry
@@ -32,11 +38,10 @@ class MazeGenerator:
         self.seed = seed if seed is not None else random.randrange(2 ** 32)
         self._rng = random.Random(self.seed)
         self.grid: Grid = []
-        self.blocked: set[tuple[int, int]] = set()
+        self.blocked: set[tuple[int, int]] = blocked
         self.solution = ""
-        self.has_42 = False
+        self.has_42 = bool(self.blocked)
         self._generated = False
-
 
     def generate(self, seed: int | None = None) -> None:
         """Generate a maze (reproducible if a seed is given)."""
@@ -47,7 +52,5 @@ class MazeGenerator:
         self._generated = True
         self._rng = random.Random(self.seed)
         self.grid = new_grid(self.width, self.heigth)
-        self.blocked = set()
         self.solution = ""
-        self.has_42 = False
         carve_perfect(self.grid, self._rng, self.blocked, self.entry)

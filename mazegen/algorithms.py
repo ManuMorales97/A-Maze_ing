@@ -4,8 +4,8 @@ from mazegen.maze import Grid, neighbors, remove_wall
 
 
 def carve_perfect(grid: Grid, rng: random.Random,
-                blocked: set[tuple[int, int]],
-                start: tuple[int, int]) -> None:
+                  blocked: set[tuple[int, int]],
+                  start: tuple[int, int]) -> None:
     """ Carve a perfect maze with a randomised DFS (explicit stack)
         Cells in 'blocked' are necer visited. Only 'rng' is used for
         randomness, so the same seed always gives the same maze.
