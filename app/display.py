@@ -1,5 +1,3 @@
-"""Draw a maze in the terminal using ANSI colours."""
-
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Tuple
 
@@ -10,11 +8,11 @@ N, E, S, W = 1, 2, 4, 8
 OPEN, WALL, PATH, ENTRY, EXIT, PATTERN = range(6)
 
 # 256-colour ANSI palette indices for the walls, path, entry, exit, and '42'.
-WALL_COLORS = [196, 208, 226, 46, 21, 93]
-PATH_COLOR = 183
-ENTRY_COLOR = 129
-EXIT_COLOR = 183
-DEFAULT_42_COLOR = WALL_COLORS[0]
+WALL_COLORS = [99, 157, 111, 147, 254]
+PATH_COLOR = 218
+ENTRY_COLOR = 123
+EXIT_COLOR = 118
+DEFAULT_42_COLOR = WALL_COLORS[-1]
 
 STEP: Dict[str, Tuple[int, int]] = {
     "N": (0, -1),

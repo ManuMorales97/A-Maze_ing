@@ -13,8 +13,11 @@ class MazeGenerator:
                  exit_: tuple[int, int] | None = None,
                  seed: int | None = None,
                  perfect: bool = False) -> None:
-        """Validate and store the parameters"""
-        """Raises ValueError if they are not valid."""
+        """Validate and store the parameters.
+
+        Raises: 
+            ValueError if they are not valid.
+        """
         if width < 1 or heigth < 1:
             raise ValueError("width and height must be positive")
         if exit_ is None:
