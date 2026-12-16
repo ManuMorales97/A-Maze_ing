@@ -1,4 +1,4 @@
-"""Uso: python3 check_maze.py config.txt  (ejecutar tras a_maze_ing.py)."""
+"""Usage: python3 check_maze.py config.txt (run after a_maze_ing.py)."""
 import sys
 from collections import deque
 

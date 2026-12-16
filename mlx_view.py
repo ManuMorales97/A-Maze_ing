@@ -1,7 +1,7 @@
-"""Visor MLX para el fichero de salida de A-Maze-ing.
+"""MLX viewer for the A-Maze-ing output file.
 
-Uso: python3 mlx_view.py maze.txt
-Teclas: P camino, C colores, R recargar fichero, ESC salir.
+Usage: python3 mlx_view.py maze.txt
+Keys: P path, C colors, R reload file, ESC exit.
 """
 
 import sys
@@ -18,7 +18,7 @@ STEPS = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
 
 
 class Theme(NamedTuple):
-    """Colores 0xRRGGBB del visor."""
+    """0xRRGGBB colors used by the viewer."""
 
     background: int
     wall: tuple[int, ...]  # franjas de arriba abajo
@@ -39,7 +39,7 @@ THEMES = [
 
 
 class Maze(NamedTuple):
-    """Laberinto leído del fichero de salida."""
+    """Maze read from the output file."""
 
     grid: list[list[int]]
     entry: tuple[int, int]
@@ -48,7 +48,7 @@ class Maze(NamedTuple):
 
 
 def load_maze(filename: str) -> Maze:
-    """Lee y valida el fichero hexadecimal del laberinto."""
+    """Read and validate the maze hexadecimal file."""
     with open(filename, encoding="utf-8") as file:
         top, bottom = file.read().split("\n\n", 1)
     grid = [[int(char, 16) for char in row] for row in top.split()]
@@ -61,10 +61,10 @@ def load_maze(filename: str) -> Maze:
 
 
 class Viewer:
-    """Ventana MLX que dibuja el laberinto en una imagen."""
+    """MLX window that draws the maze in an image."""
 
     def __init__(self, filename: str) -> None:
-        """Carga el laberinto y crea la ventana y la imagen."""
+        """Load the maze and create the window and image."""
         self.filename = filename
         self.maze = load_maze(filename)
         self.theme = 0
@@ -95,7 +95,7 @@ class Viewer:
         self.bytes_pp = bpp // 8
 
     def rect(self, x: int, y: int, w: int, h: int, color: int) -> None:
-        """Pinta un rectángulo, escribiendo fila a fila en la imagen."""
+        """Draw a rectangle by writing one row at a time to the image."""
         x0, y0 = max(x, 0), max(y, 0)
         x1, y1 = min(x + w, WIN_W), min(y + h, WIN_H)
         if x1 <= x0 or y1 <= y0:
@@ -111,7 +111,7 @@ class Viewer:
 
     def wall(self, x: int, y: int, w: int, h: int,
              top: int, height: int) -> None:
-        """Pinta un muro; el color depende de la altura de cada fila."""
+        """Draw a wall whose color depends on the height of each row."""
         colors = THEMES[self.theme].wall
         for py in range(y, y + h):
             band = (py - top) * len(colors) // height
@@ -119,7 +119,7 @@ class Viewer:
             self.rect(x, py, w, 1, colors[band])
 
     def render(self) -> None:
-        """Dibuja fondo, patrón 42, camino, entrada, salida y paredes."""
+        """Draw the background, 42 pattern, path, entry, exit and walls."""
         theme = THEMES[self.theme]
         grid = self.maze.grid
         cols, rows = len(grid[0]), len(grid)
@@ -196,7 +196,7 @@ class Viewer:
         self.mlx.mlx_put_image_to_window(self.ptr, self.win, self.img, 0, 0)
 
     def on_key(self, key: int, _: Any) -> None:
-        """Gestiona las teclas."""
+        """Handle keyboard input."""
         if key == KEY_ESC:
             self.on_close(None)
             return
@@ -217,15 +217,15 @@ class Viewer:
         self.render()
 
     def on_expose(self, _: Any) -> None:
-        """Redibuja cuando la ventana se muestra."""
+        """Redraw the window when it is exposed."""
         self.render()
 
     def on_close(self, _: Any) -> None:
-        """Sale del bucle de eventos."""
+        """Exit the event loop."""
         self.mlx.mlx_loop_exit(self.ptr)
 
     def run(self) -> None:
-        """Registra los eventos, entra en el bucle y libera recursos."""
+        """Register events, enter the event loop and release resources."""
         self.mlx.mlx_key_hook(self.win, self.on_key, None)
         self.mlx.mlx_expose_hook(self.win, self.on_expose, None)
         self.mlx.mlx_hook(self.win, 33, 0, self.on_close, None)
@@ -242,7 +242,7 @@ class Viewer:
             self.mlx.mlx_release(self.ptr)
 
     def load_photo(self, filename: str) -> Image.Image:
-        """Load and prepare a photo to usit in the viewer"""
+        """Load and prepare a photo for use in the viewer."""
         try:
             image = Image.open(filename).convert("RGB")
             return image
@@ -253,7 +253,7 @@ class Viewer:
 
     def draw_photo(self, name: str, image: Image.Image,
                    x: int, y: int, size: int) -> None:
-        """Draw the photo using the resized ones"""
+        """Draw a resized photo."""
 
         cache = self.photo_cache[name]
         if size not in cache:
@@ -268,7 +268,7 @@ class Viewer:
                 self.rect(x + px, y + py, 1, 1, color)
 
     def draw_character(self, x: int, y: int, size: int) -> None:
-        """Dibuja el personaje sobre el laberinto."""
+        """Draw the character over the maze."""
 
         image = self.poop_img.resize((size, size))
         pixels = image.load()
@@ -288,7 +288,7 @@ class Viewer:
                 )
 
     def get_character_position(self):
-        """Calcula la posición actual del personaje siguiendo el camino."""
+        """Calculate the character position along the path."""
         x, y = self.maze.entry
         for step in self.maze.path[:self.path_steps]:
             dx, dy = STEPS[step]
@@ -297,7 +297,7 @@ class Viewer:
         return x, y
 
     def update_animation(self, _: Any) -> None:
-        """Actualiza el progreso de la animación del camino."""
+        """Update the progress of the path animation."""
 
         if self.animation_finished:
             return
@@ -321,7 +321,7 @@ class Viewer:
 
 
 def main() -> int:
-    """Punto de entrada."""
+    """Application entry point."""
     if len(sys.argv) != 2:
         print("Uso: python3 mlx_view.py maze.txt", file=sys.stderr)
         return 1

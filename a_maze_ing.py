@@ -1,4 +1,4 @@
-"""Generador PROVISIONAL para probar el visor. No lee config.txt."""
+"""PROVISIONAL generator used to test the viewer. It does not read config.txt."""
 
 import random
 
@@ -10,7 +10,7 @@ PATTERN = ["#...###", "#.....#", "###.###", "..#.#..", "..#.###"]
 
 
 def main() -> None:
-    """Genera un laberinto perfecto, lo resuelve y lo guarda."""
+    """Generate a perfect maze, solve it and save it."""
     grid = [[15] * WIDTH for _ in range(HEIGHT)]
     left, top = (WIDTH - 7) // 2, (HEIGHT - 5) // 2
     visited = {(left + x, top + y)
