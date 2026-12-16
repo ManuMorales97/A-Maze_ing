@@ -80,7 +80,7 @@ class Viewer:
             "entry": {},
             "exit": {}
         }
-        self.animation_duration = 10.0
+        self.animation_duration = 8.0
         self.animation_start = time.monotonic()
         self.path_steps = 0
         self.animation_finished = False
