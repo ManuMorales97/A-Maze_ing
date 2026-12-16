@@ -7,18 +7,18 @@ PATTERN: tuple[str, ...] = (
 )
 
 PATTERN_WIDTH: int = len(PATTERN[0])
-PATTERN_HEIGTH: int = len(PATTERN)
+PATTERN_HEIGHT: int = len(PATTERN)
 
 
 """Return blocked cells (x, y) with the pattern"""
 
 
-def pattern_cells(width: int, heigth: int) -> set[tuple[int, int]]:
-    if width < PATTERN_WIDTH + 2 or heigth < PATTERN_HEIGTH + 2:
+def pattern_cells(width: int, height: int) -> set[tuple[int, int]]:
+    if width < PATTERN_WIDTH + 2 or height < PATTERN_HEIGHT + 2:
         return set()
 
     x0 = width // 2 - PATTERN_WIDTH // 2
-    y0 = heigth // 2 - PATTERN_HEIGTH // 2
+    y0 = height // 2 - PATTERN_HEIGHT // 2
 
     cells: set[tuple[int, int]] = set()
     for dy, row in enumerate(PATTERN):

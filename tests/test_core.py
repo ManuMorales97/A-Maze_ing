@@ -3,7 +3,8 @@ from collections import deque
 import pytest
 
 from mazegen import MazeGenerator
-from mazegen.maze import ALL_WALLS, DELTA, LETTER, OPPOSITE, new_grid
+from mazegen.maze import (ALL_WALLS, DELTA, LETTER, OPPOSITE,
+                          is_coherent, new_grid)
 from mazegen.solver import solve
 
 Coord = tuple[int, int]
@@ -13,12 +14,13 @@ N_, E_, S_, W_ = (BIT_OF[c] for c in "NESW")
 
 SIZES = [(2, 2), (5, 5), (10, 7), (20, 15), (1, 8), (8, 1)]
 SEEDS = [0, 1, 42, 1234]
+BOARD_SIZES = [(3, 3), (5, 5), (10, 7), (20, 15)]
 
 
-def build(width: int, heigth: int, seed: int | None,
+def build(width: int, height: int, seed: int | None,
           entry: Coord = (0, 0), exit_: Coord | None = None) -> MazeGenerator:
     """Create and generate a perfect maze."""
-    maze = MazeGenerator(width=width, heigth=heigth, entry=entry,
+    maze = MazeGenerator(width=width, height=height, entry=entry,
                          exit_=exit_, seed=seed, perfect=True)
     maze.generate()
     return maze
@@ -66,56 +68,57 @@ def copy_grid(grid: Grid) -> Grid:
 class TestPerfectMaze:
     """The grid has a correct shape."""
     def test_dimensions(self, size: Coord, seed: int) -> None:
-        width, heigth = size
-        grid = build(width, heigth, seed).grid
-        assert len(grid) == heigth
+        width, height = size
+        grid = build(width, height, seed).grid
+        assert len(grid) == height
         assert all(len(row) == width for row in grid)
         assert all(0 <= v <= ALL_WALLS for row in grid for v in row)
 
     def test_outer_border_closed(self, size: Coord, seed: int) -> None:
         """The outer border are closed."""
-        width, heigth = size
-        grid = build(width, heigth, seed).grid
+        width, height = size
+        grid = build(width, height, seed).grid
         for x in range(width):
             assert grid[0][x] & N_
-            assert grid[heigth - 1][x] & S_
-        for y in range(heigth):
+            assert grid[height - 1][x] & S_
+        for y in range(height):
             assert grid[y][0] & W_
             assert grid[y][width - 1] & E_
 
     def test_walls_are_coherent(self, size: Coord, seed: int) -> None:
         """Test both opposites walls are closed"""
-        width, heigth = size
-        grid = build(width, heigth, seed).grid
-        for y in range(heigth):
+        width, height = size
+        grid = build(width, height, seed).grid
+        for y in range(height):
             for x in range(width):
                 for bit, (dx, dy) in DELTA.items():
                     nx, ny = x + dx, y + dy
-                    if 0 <= nx < width and 0 <= ny < heigth:
+                    if 0 <= nx < width and 0 <= ny < height:
                         mine = bool(grid[y][x] & bit)
                         theirs = bool(grid[ny][nx] & OPPOSITE[bit])
                         assert mine == theirs, f"({x}, {y}) vs ({nx}, {ny})"
 
     def test_fully_connected(self, size: Coord, seed: int) -> None:
         """Test cells has at least 1 wall open"""
-        width, heigth = size
-        grid = build(width, heigth, seed).grid
-        assert len(bfs_distance(grid, (0, 0))) == width * heigth
+        width, height = size
+        maze = build(width, height, seed)
+        free = width * height - len(maze.blocked)
+        assert len(bfs_distance(maze.grid, (0, 0))) == free
 
     def test_is_perfect_tree(self, size: Coord, seed: int) -> None:
         """The grid has no loops"""
-        width, heigth = size
-        grid = build(width, heigth, seed).grid
+        width, height = size
+        maze = build(width, height, seed)
         passages = sum(
-            (not c & E_) + (not c & S_) for row in grid for c in row
+            (not c & E_) + (not c & S_) for row in maze.grid for c in row
         )
-        assert passages == width * heigth - 1
+        assert passages == width * height - len(maze.blocked) - 1
 
     def test_no_3x3_open_area(self, size: Coord, seed: int) -> None:
         """Test if there is a cell with all his walls open."""
-        width, heigth = size
-        grid = build(width, heigth, seed).grid
-        for y in range(heigth - 2):
+        width, height = size
+        grid = build(width, height, seed).grid
+        for y in range(height - 2):
             for x in range(width - 2):
                 open_east = all(not grid[y + j][x + i] & E_
                                 for j in range(3) for i in range(2))
@@ -125,8 +128,8 @@ class TestPerfectMaze:
 
     def test_solution_valid_and_ahortest(self, size: Coord, seed: int) -> None:
         """Test BFS if it is the correct and shortest way"""
-        width, heigth = size
-        maze = build(width, heigth, seed)
+        width, height = size
+        maze = build(width, height, seed)
         path = solve(maze.grid, maze.entry, maze.exit)
         x, y = maze.entry
         visited = [(x, y)]
@@ -155,7 +158,7 @@ def test_solution_with_custom_entry_and_exit(seed: int) -> None:
 
 def test_default_exit_is_bottom_rigth_corner() -> None:
     """Test the default exit at the bottom right corner"""
-    maze = MazeGenerator(width=7, heigth=4)
+    maze = MazeGenerator(width=7, height=4)
     assert maze.entry == (0, 0)
     assert maze.exit == (6, 3)
 
@@ -187,38 +190,38 @@ class TestSeed:
 
     def test_seed_is_stored_when_not_given(self) -> None:
         """Test if the MazeGenerator save your random seed as an int"""
-        maze = MazeGenerator(width=5, heigth=5)
+        maze = MazeGenerator(width=5, height=5)
         assert isinstance(maze.seed, int)
 
 
 class TestInvalidParams:
-    @pytest.mark.parametrize("width,heigth", [(0, 5), (5, 0), (-3, 4)])
-    def test_bad_size(self, width: int, heigth: int) -> None:
+    @pytest.mark.parametrize("width,height", [(0, 5), (5, 0), (-3, 4)])
+    def test_bad_size(self, width: int, height: int) -> None:
         """Test with sizes, that doesnt work for a perfect maze"""
         with pytest.raises(ValueError):
-            MazeGenerator(width=width, heigth=heigth)
+            MazeGenerator(width=width, height=height)
 
     @pytest.mark.parametrize("entry", [(9, 0), (0, 9), (-1, 0), (0, -1)])
     def test_entry_out_of_bounds(self, entry: Coord) -> None:
         """Test a maze with an entry out of the grid"""
         with pytest.raises(ValueError):
-            MazeGenerator(width=5, heigth=5, entry=entry)
+            MazeGenerator(width=5, height=5, entry=entry)
 
     @pytest.mark.parametrize("exit_", [(9, 0), (0, 9), (-1, 0), (0, -1)])
     def test_exit_out_of_bounds(self, exit_: Coord) -> None:
         """Test a maze with an exit out of the grid"""
         with pytest.raises(ValueError):
-            MazeGenerator(width=5, heigth=5, exit_=exit_)
+            MazeGenerator(width=5, height=5, exit_=exit_)
 
     def test_entry_equals_exit(self) -> None:
         """Test a maze with the entry equals the exit"""
         with pytest.raises(ValueError):
-            MazeGenerator(width=5, heigth=5, entry=(2, 2), exit_=(2, 2))
+            MazeGenerator(width=5, height=5, entry=(2, 2), exit_=(2, 2))
 
     def test_1x1_has_no_valid_entry_exit(self) -> None:
         """Test a maze with 1x1 size"""
         with pytest.raises(ValueError):
-            MazeGenerator(width=1, heigth=1)
+            MazeGenerator(width=1, height=1)
 
 
 class TestSolverAlone:
@@ -251,3 +254,80 @@ class TestSolverAlone:
         grid = new_grid(3, 1)
         with pytest.raises(ValueError):
             solve(grid, (0, 0), (2, 0))
+
+
+def build_board(width: int, height: int, seed: int) -> MazeGenerator:
+    """Create and generate a non-perfect maze."""
+    maze = MazeGenerator(width=width, height=height, seed=seed,
+                         perfect=False)
+    maze.generate()
+    return maze
+
+
+@pytest.mark.parametrize("size", BOARD_SIZES)
+@pytest.mark.parametrize("seed", SEEDS)
+class TestBoardMaze:
+    """Test the non-perfect (Pac-Man) mode."""
+
+    def test_coherent_and_connected(self, size: Coord, seed: int) -> None:
+        """Walls match and every free cell is reachable."""
+        maze = build_board(*size, seed)
+        free = size[0] * size[1] - len(maze.blocked)
+        assert is_coherent(maze.grid)
+        assert len(bfs_distance(maze.grid, maze.entry)) == free
+
+    def test_at_least_two_loops(self, size: Coord, seed: int) -> None:
+        """A tree has free - 1 passages; each extra one is a loop."""
+        maze = build_board(*size, seed)
+        free = size[0] * size[1] - len(maze.blocked)
+        passages = sum(
+            (not c & E_) + (not c & S_) for row in maze.grid for c in row
+        )
+        assert passages - (free - 1) >= 2
+
+    def test_dead_ends(self, size: Coord, seed: int) -> None:
+        """Only the pockets of the 42 pattern may be dead ends."""
+        maze = build_board(*size, seed)
+        dead = sum(
+            len(open_neighbors(maze.grid, x, y)) == 1
+            for y in range(size[1])
+            for x in range(size[0])
+        )
+        assert dead <= (3 if maze.blocked else 0)
+
+    def test_corners_and_center_open(self, size: Coord, seed: int) -> None:
+        """Corners and center are corridors."""
+        width, height = size
+        grid = build_board(width, height, seed).grid
+        cells = [(0, 0), (width - 1, 0), (0, height - 1),
+                 (width - 1, height - 1), (width // 2, height // 2)]
+        for x, y in cells:
+            assert len(open_neighbors(grid, x, y)) >= 2
+
+    def test_pattern_stays_closed(self, size: Coord, seed: int) -> None:
+        """Braiding never opens the 42 cells."""
+        maze = build_board(*size, seed)
+        assert all(maze.grid[y][x] == ALL_WALLS for x, y in maze.blocked)
+
+    def test_no_3x3_open_area(self, size: Coord, seed: int) -> None:
+        """No 3x3 block without inner walls."""
+        width, height = size
+        grid = build_board(width, height, seed).grid
+        for y in range(height - 2):
+            for x in range(width - 2):
+                open_east = all(not grid[y + j][x + i] & E_
+                                for j in range(3) for i in range(2))
+                open_south = all(not grid[y + j][x + i] & S_
+                                 for j in range(2) for i in range(3))
+                assert not (open_east and open_south)
+
+    def test_same_seed_same_board(self, size: Coord, seed: int) -> None:
+        """The seed reproduces the board."""
+        assert build_board(*size, seed).grid == build_board(*size, seed).grid
+
+
+def test_board_too_small_raises() -> None:
+    """A 2x2 maze cannot have two loops."""
+    maze = MazeGenerator(width=2, height=2)
+    with pytest.raises(ValueError):
+        maze.generate()

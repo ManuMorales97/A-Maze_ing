@@ -26,9 +26,7 @@ def carve_perfect(grid: Grid, rng: random.Random,
         else:
             stack.pop()
 
-def count_openings(grid: Grid, x: int, y: int,
-                   blocked: set[tuple[int, int]]
-                   )->list[tuple[int, int, int]]:
+def count_openings(grid: Grid, x: int, y: int)-> int:
     """Return how many sides of the cell are open."""
     return sum(1 for d in (N, E, S, W) if not grid[y][x] & d)
 
@@ -74,11 +72,11 @@ def braid(grid: Grid, rng: random.Random,
     opened = 0
 
     for x, y in cells:
-        if count_openings(grid, x, y, blocked):
+        if count_openings(grid, x, y) != 1:
             continue
         options = closed_options(grid, x, y, blocked)
         rng.shuffle(options)
-        options.sort(key=lambda o: count_openings(grid, o[1], o[2] != 1))
+        options.sort(key=lambda o: count_openings(grid, o[1], o[2]) != 1)
         for d, nx, ny in options:
             if try_open(grid, x, y, d, nx, ny):
                 opened += 1
