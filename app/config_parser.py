@@ -1,5 +1,3 @@
-"""Read the maze configuration file."""
-
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
 
@@ -18,7 +16,7 @@ class MazeConfig:
     width: int
     height: int
     entry: Tuple[int, int]
-    exit: Tuple[int, int]
+    exit_: Tuple[int, int]
     output_file: str
     perfect: bool
     seed: Optional[int]
