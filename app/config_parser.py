@@ -140,7 +140,7 @@ def parse_config(path: str) -> MazeConfig:
         width=width,
         height=height,
         entry=entry,
-        exit=exit_cell,
+        exit_=exit_cell,
         output_file=output_file,
         perfect=perfect,
         seed=seed,

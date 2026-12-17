@@ -26,7 +26,7 @@ def build(width: int, height: int, seed: int | None,
     return maze
 
 
-def open_neighbors(grid: Grid, x: int, y: int):
+def open_neighbors(grid: Grid, x: int, y: int) -> list[Coord]:
     """Cells reachable from actual cell in one step (No walls in between)."""
     out: list[Coord] = []
     for bit, (dx, dy) in DELTA.items():

@@ -26,9 +26,11 @@ def carve_perfect(grid: Grid, rng: random.Random,
         else:
             stack.pop()
 
-def count_openings(grid: Grid, x: int, y: int)-> int:
+
+def count_openings(grid: Grid, x: int, y: int) -> int:
     """Return how many sides of the cell are open."""
     return sum(1 for d in (N, E, S, W) if not grid[y][x] & d)
+
 
 def closed_options(grid: Grid, x: int, y: int,
                    blocked: set[tuple[int, int]]
@@ -40,6 +42,7 @@ def closed_options(grid: Grid, x: int, y: int,
             result.append((d, nx, ny))
     return result
 
+
 def is_open_block(grid: Grid, x0: int, y0: int) -> bool:
     """Return True if the 3x3 block at (x0, y0) has no inner walls."""
     for y in range(y0, y0 + 3):
@@ -49,6 +52,7 @@ def is_open_block(grid: Grid, x0: int, y0: int) -> bool:
             if y < y0 + 2 and grid[y][x] & S:
                 return False
     return True
+
 
 def try_open(grid: Grid, x: int, y: int,
              d: int, nx: int, ny: int) -> bool:
@@ -61,6 +65,7 @@ def try_open(grid: Grid, x: int, y: int,
                 grid[y][x], grid[ny][nx] = old_cell, old_next
                 return False
     return True
+
 
 def braid(grid: Grid, rng: random.Random,
           blocked: set[tuple[int, int]]) -> None:

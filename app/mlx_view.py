@@ -5,13 +5,16 @@ Keys: P path, C colors, R reload file, ESC exit.
 """
 
 import sys
-from typing import Any, NamedTuple
-from PIL import Image
+from typing import Any, Callable, NamedTuple
+from PIL import Image, ImageDraw, ImageFont
 import time
 
 from mlx import Mlx
 
 WIN_W, WIN_H, MARGIN = 1000, 800, 30
+LEGEND_H = 40
+LEGEND = ("R: nuevo laberinto   |   P: mostrar/ocultar camino   |   "
+          "C: cambiar colores   |   ESC: salir")
 NORTH, EAST, SOUTH, WEST = 1, 2, 4, 8
 KEY_ESC, KEY_C, KEY_P, KEY_R = 65307, 99, 112, 114
 STEPS = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
@@ -63,8 +66,10 @@ def load_maze(filename: str) -> Maze:
 class Viewer:
     """MLX window that draws the maze in an image."""
 
-    def __init__(self, filename: str) -> None:
+    def __init__(self, filename: str,
+                 regenerate: Callable[[], None] | None = None) -> None:
         """Load the maze and create the window and image."""
+        self.regenerate = regenerate
         self.filename = filename
         self.maze = load_maze(filename)
         self.theme = 0
@@ -76,23 +81,35 @@ class Viewer:
         self.poop_img = Image.open(
             "assets/poop.png"
         ).convert("RGBA")
-        self.photo_cache = {
+        self.photo_cache: dict[str, dict[int, Any]] = {
             "entry": {},
             "exit": {}
         }
-        self.animation_duration = 8.0
+        self.animation_duration = 5.0
         self.animation_start = time.monotonic()
         self.path_steps = 0
         self.animation_finished = False
         if not self.ptr:
             raise RuntimeError("no se pudo iniciar MLX")
-        self.win = self.mlx.mlx_new_window(self.ptr, WIN_W, WIN_H, "A-Maze-ing")
+        self.win = self.mlx.mlx_new_window(
+            self.ptr, WIN_W, WIN_H + LEGEND_H, "A-Maze-ing")
         self.img = self.mlx.mlx_new_image(self.ptr, WIN_W, WIN_H)
         if not self.win or not self.img:
             raise RuntimeError("no se pudo crear la ventana o la imagen")
         data = self.mlx.mlx_get_data_addr(self.img)
         self.data, bpp, self.line, self.endian = data
         self.bytes_pp = bpp // 8
+        mask = Image.new("L", (WIN_W, LEGEND_H), 0)
+        ImageDraw.Draw(mask).text(
+            (MARGIN, 8), LEGEND, fill=255,
+            font=ImageFont.load_default(size=16))
+        mask_data = mask.tobytes()
+        self.legend_pixels = [
+            (x, y)
+            for y in range(LEGEND_H)
+            for x in range(WIN_W)
+            if mask_data[y * WIN_W + x] > 100
+        ]
 
     def rect(self, x: int, y: int, w: int, h: int, color: int) -> None:
         """Draw a rectangle by writing one row at a time to the image."""
@@ -123,10 +140,12 @@ class Viewer:
         theme = THEMES[self.theme]
         grid = self.maze.grid
         cols, rows = len(grid[0]), len(grid)
-        size = min((WIN_W - 2 * MARGIN) // cols, (WIN_H - 2 * MARGIN) // rows)
+        area_h = WIN_H - LEGEND_H
+        size = min((WIN_W - 2 * MARGIN) // cols,
+                   (area_h - 2 * MARGIN) // rows)
         thick = max(3, size // 5)
         left = (WIN_W - cols * size) // 2
-        top = (WIN_H - rows * size) // 2
+        top = (area_h - rows * size) // 2
         self.rect(0, 0, WIN_W, WIN_H, theme.background)
 
         for y, cells in enumerate(grid):
@@ -162,7 +181,7 @@ class Viewer:
             left + ex * size, top + ey * size, size
         )
 
-        #EXIT
+        # EXIT
         xx, xy = self.maze.exit
 
         self.draw_photo(
@@ -193,6 +212,8 @@ class Viewer:
                 top + cy * size,
                 size
             )
+        for x, y in self.legend_pixels:
+            self.rect(x, area_h + y, 1, 1, theme.wall[0])
         self.mlx.mlx_put_image_to_window(self.ptr, self.win, self.img, 0, 0)
 
     def on_key(self, key: int, _: Any) -> None:
@@ -206,6 +227,8 @@ class Viewer:
             self.theme = (self.theme + 1) % len(THEMES)
         elif key == KEY_R:
             try:
+                if self.regenerate:
+                    self.regenerate()
                 self.maze = load_maze(self.filename)
 
                 self.path_steps = 0
@@ -269,25 +292,18 @@ class Viewer:
 
     def draw_character(self, x: int, y: int, size: int) -> None:
         """Draw the character over the maze."""
-
-        image = self.poop_img.resize((size, size))
-        pixels = image.load()
+        data = self.poop_img.resize((size, size)).tobytes()
 
         for py in range(size):
             for px in range(size):
-                r, g, b, a = pixels[px, py]
+                i = (py * size + px) * 4
+                r, g, b, a = data[i:i + 4]
                 if a < 128:
                     continue
                 color = (r << 16) | (g << 8) | b
-                self.rect(
-                    x + px,
-                    y + py,
-                    1,
-                    1,
-                    color
-                )
+                self.rect(x + px, y + py, 1, 1, color)
 
-    def get_character_position(self):
+    def get_character_position(self) -> tuple[int, int]:
         """Calculate the character position along the path."""
         x, y = self.maze.entry
         for step in self.maze.path[:self.path_steps]:

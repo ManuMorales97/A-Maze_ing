@@ -16,7 +16,7 @@ class MazeGenerator:
                  perfect: bool = False) -> None:
         """Validate and store the parameters.
 
-        Raises: 
+        Raises:
             ValueError if they are not valid.
         """
         if width < 1 or height < 1:
