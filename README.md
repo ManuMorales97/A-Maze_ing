@@ -94,12 +94,63 @@ The seed of each maze is printed in the terminal.
 
 ### Tests
 
+Install `pytest` if it is not already in the environment, then run the unit
+tests from the repository root:
+
 ```bash
-python3 -m pytest
+pip install pytest
+python3 -m pytest -v
 ```
 
 The tests cover the generator, the solver, the configuration parser, the
 output writer and the terminal display.
+
+### Checking the generated mazes
+
+`maze_analyzer.py`, provided with the subject, checks the output file: wall
+coherence and whether the maze is perfect or a playable Pac-Man board. It is
+not part of this repository. Save it anywhere (for example the Desktop) and
+set its path once:
+
+```bash
+ANALYZER=~/Desktop/maze_analyzer.py
+```
+
+Run the program and the analyzer from the repository root. Each run opens the
+viewer: quit it with `ESC` (MLX) or option `5` (terminal) before running the
+analyzer.
+
+**1. Perfect maze (`PERFECT=True`)**
+
+```bash
+sed -e 's/^PERFECT=.*/PERFECT=True/' \
+    -e 's|^OUTPUT_FILE=.*|OUTPUT_FILE=/tmp/maze_perfect.txt|' \
+    config.txt > /tmp/config_perfect.txt
+python3 a_maze_ing.py /tmp/config_perfect.txt
+python3 $ANALYZER /tmp/maze_perfect.txt
+```
+
+Expected: `Wall coherence: OK` and `Verdict: PERFECT maze`.
+
+**2. Playable board (`PERFECT=False`, the default)**
+
+```bash
+sed -e 's/^PERFECT=.*/PERFECT=False/' \
+    -e 's|^OUTPUT_FILE=.*|OUTPUT_FILE=/tmp/maze_board.txt|' \
+    config.txt > /tmp/config_board.txt
+python3 a_maze_ing.py /tmp/config_board.txt
+python3 $ANALYZER /tmp/maze_board.txt
+```
+
+Expected: `Wall coherence: OK` and `Verdict: Pac-Man-USABLE`.
+
+**3. Optional: no dead-end bonus**
+
+```bash
+python3 $ANALYZER /tmp/maze_board.txt --max-dead-ends 0
+```
+
+The verdict says `bonus-grade` only if the board has no real dead end.
 
 ## Configuration file
 
