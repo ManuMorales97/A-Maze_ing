@@ -11,8 +11,8 @@ import time
 
 from mlx import Mlx
 
-WIN_W, WIN_H, MARGIN = 1000, 800, 30
-LEGEND_H = 40
+WIN_W, WIN_H, MARGIN = 1600, 1200, 30
+LEGEND_H = 100
 LEGEND = ("R: nuevo laberinto   |   P: mostrar/ocultar camino   |   "
           "C: cambiar colores   |   ESC: salir")
 NORTH, EAST, SOUTH, WEST = 1, 2, 4, 8
@@ -102,7 +102,7 @@ class Viewer:
         mask = Image.new("L", (WIN_W, LEGEND_H), 0)
         ImageDraw.Draw(mask).text(
             (MARGIN, 8), LEGEND, fill=255,
-            font=ImageFont.load_default(size=16))
+            font=ImageFont.load_default(size=22))
         mask_data = mask.tobytes()
         self.legend_pixels = [
             (x, y)
